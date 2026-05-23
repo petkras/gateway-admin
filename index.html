@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON-RPC Gateway — Admin Panel</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --sidebar:      #1e293b;
+  --sidebar-txt:  #94a3b8;
+  --sidebar-hover:#334155;
+  --active:       #2563eb;
+  --active-dark:  #1d4ed8;
+  --bg:           #f1f5f9;
+  --card:         #ffffff;
+  --top:          #ffffff;
+  --txt:          #1e293b;
+  --txt2:         #64748b;
+  --border:       #e2e8f0;
+  --green:        #16a34a;
+  --green-bg:     #dcfce7;
+  --red:          #dc2626;
+  --red-bg:       #fee2e2;
+  --gray:         #6b7280;
+  --gray-bg:      #f3f4f6;
+  --r:            12px;
+  --r-sm:         8px;
+  --sh:           0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --sh-md:        0 4px 12px rgba(0,0,0,.08);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  background: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+}
+
+.sb-logo {
+  padding: 22px 18px 18px;
+  border-bottom: 1px solid #334155;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.sb-icon {
+  width: 38px; height: 38px;
+  background: var(--active);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; flex-shrink: 0;
+}
+
+.sb-title { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.25; }
+.sb-sub   { font-size: 11px; color: var(--sidebar-txt); margin-top: 1px; }
+
+.sb-nav {
+  flex: 1;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sb-group {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #475569;
+  padding: 14px 10px 5px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  color: var(--sidebar-txt);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background .15s, color .15s;
+  user-select: none;
+}
+
+.nav-item:hover  { background: var(--sidebar-hover); color: #fff; }
+.nav-item.active { background: var(--active); color: #fff; }
+
+.nav-item svg { width: 17px; height: 17px; flex-shrink: 0; opacity: .75; }
+.nav-item.active svg { opacity: 1; }
+
+.sb-foot {
+  padding: 14px 18px;
+  border-top: 1px solid #334155;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--sidebar-txt);
+}
+
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(22,163,74,.2);
+  animation: blink 2s infinite;
+  flex-shrink: 0;
+}
+
+@keyframes blink {
+  0%,100% { box-shadow: 0 0 0 3px rgba(22,163,74,.2); }
+  50%      { box-shadow: 0 0 0 6px rgba(22,163,74,.05); }
+}
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.topbar {
+  height: 62px;
+  background: var(--top);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 26px;
+  flex-shrink: 0;
+}
+
+.topbar-title { font-size: 17px; font-weight: 700; }
+
+.topbar-right {
+  display: flex; align-items: center; gap: 14px;
+}
+
+.clock {
+  font-size: 13px; font-weight: 500;
+  color: var(--txt2);
+  font-variant-numeric: tabular-nums;
+}
+
+.user-chip {
+  display: flex; align-items: center; gap: 9px;
+}
+
+.user-name { font-size: 13.5px; font-weight: 500; }
+
+.avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--active);
+  color: #fff;
+  font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── CONTENT ── */
+.content { flex: 1; overflow-y: auto; padding: 24px; }
+
+.screen { display: none; }
+.screen.active {
+  display: block;
+  animation: fadein .2s ease;
+}
+
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(7px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── CARD ── */
+.card {
+  background: var(--card);
+  border-radius: var(--r);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh);
+}
+
+/* ── KPI GRID ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.kpi {
+  padding: 20px 22px;
+  border-radius: var(--r);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--sh);
+  transition: box-shadow .15s;
+}
+
+.kpi:hover { box-shadow: var(--sh-md); }
+
+.kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--txt2);
+  margin-bottom: 10px;
+}
+
+.kpi-val {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--txt);
+  font-variant-numeric: tabular-nums;
+  transition: opacity .15s;
+}
+
+.kpi-val.green { color: var(--green); }
+
+.kpi-trend {
+  margin-top: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex; align-items: center; gap: 3px;
+}
+
+.trend-up   { color: var(--green); }
+.trend-down { color: var(--red); }
+.trend-flat { color: var(--txt2); }
+
+/* ── BOTTOM ROW ── */
+.bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 14px;
+}
+
+.arch-card { padding: 22px; }
+
+.card-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.arch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 10px 0 4px;
+}
+
+.arch-node { flex: 1; display: flex; flex-direction: column; align-items: center; }
+
+.arch-box {
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 12px;
+  text-align: center;
+  min-width: 104px;
+  background: var(--bg);
+  cursor: default;
+  transition: border-color .15s, background .15s;
+}
+
+.arch-box:hover { border-color: var(--active); background: #eff6ff; }
+.arch-box.hl    { border-color: var(--active); background: #eff6ff; }
+
+.arch-ico  { font-size: 22px; margin-bottom: 5px; }
+.arch-name { font-size: 12px; font-weight: 700; color: var(--txt); }
+.arch-sub  { font-size: 10px; color: var(--txt2); margin-top: 2px; }
+
+.arch-arrow { color: #cbd5e1; font-size: 22px; padding: 0 6px; flex-shrink: 0; }
+
+.arch-rows  { display: flex; flex-direction: column; gap: 14px; }
+.arch-row   { display: flex; align-items: center; }
+.arch-row-lbl {
+  width: 56px; flex-shrink: 0;
+  font-size: 9.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .07em;
+  color: var(--txt2);
+  padding-right: 6px;
+  text-align: right;
+  line-height: 1.3;
+}
+.arch-row-nodes { display: flex; align-items: center; flex: 1; }
+.arch-row-nodes .arch-node { flex: 1; }
+.arch-divider { height: 1px; background: var(--border); margin: 0 0 0 62px; }
+.arch-sm { min-width: 88px; padding: 10px 10px; }
+.arch-sm .arch-ico  { font-size: 18px; }
+.arch-sm .arch-name { font-size: 11px; }
+.arch-sm .arch-sub  { font-size: 9.5px; }
+
+.side-col { display: flex; flex-direction: column; gap: 14px; }
+
+.ping-card { padding: 20px; }
+.ping-title{ font-size: 13.5px; font-weight: 700; margin-bottom: 4px; }
+.ping-sub  { font-size: 12px; color: var(--txt2); margin-bottom: 14px; }
+.ping-res  { margin-top: 10px; font-size: 12px; color: var(--txt2); min-height: 18px; }
+
+.bot-card  { padding: 18px 20px; }
+.bot-head  { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+
+.bot-ava {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg,#0ea5e9,#2563eb);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+
+.bot-n    { font-size: 13.5px; font-weight: 700; }
+.bot-h    { font-size: 11.5px; color: var(--txt2); }
+
+.bot-online {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--green); font-weight: 600;
+  margin-bottom: 13px;
+}
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px;
+  border-radius: var(--r-sm);
+  font-size: 13px; font-weight: 600;
+  border: none; cursor: pointer;
+  transition: background .15s, opacity .15s;
+  text-decoration: none;
+}
+
+.btn-blue    { background: var(--active); color: #fff; }
+.btn-blue:hover { background: var(--active-dark); }
+.btn-outline {
+  background: transparent;
+  border: 1.5px solid var(--border);
+  color: var(--txt);
+}
+.btn-outline:hover { background: var(--bg); }
+.btn-ghost   { background: var(--bg); border: 1px solid var(--border); color: var(--txt2); font-size: 12px; padding: 7px 13px; border-radius: var(--r-sm); cursor: pointer; transition: background .12s; }
+.btn-ghost:hover { background: var(--border); }
+.btn-w   { width: 100%; justify-content: center; }
+
+/* ── BADGE ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px; font-weight: 600;
+}
+
+.b-green { background: var(--green-bg); color: var(--green); }
+.b-red   { background: var(--red-bg);   color: var(--red); }
+.b-gray  { background: var(--gray-bg);  color: var(--gray); }
+
+/* ── LOG ── */
+.log-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 22px 0;
+  flex-wrap: wrap; gap: 10px;
+}
+
+.log-htitle {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 15px; font-weight: 700;
+}
+
+.count-pill {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2px 9px;
+  font-size: 12px; font-weight: 600;
+  color: var(--txt2);
+}
+
+.log-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.search-wrap { position: relative; }
+.search-ico  { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--txt2); pointer-events: none; }
+
+input[type=text], input[type=password], select {
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--txt);
+  background: var(--card);
+  outline: none;
+  transition: border-color .15s;
+}
+
+input[type=text]:focus,
+input[type=password]:focus,
+select:focus { border-color: var(--active); }
+
+.search-wrap input { padding-left: 32px; width: 200px; }
+
+select {
+  padding-right: 28px;
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+}
+
+.table-wrap { overflow-x: auto; min-height: 480px; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+thead tr { border-bottom: 2px solid var(--border); }
+
+th {
+  text-align: left;
+  padding: 11px 16px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--txt2);
+  white-space: nowrap;
+}
+
+td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #fafbfc; }
+
+.td-id  { font-family: 'SF Mono','Fira Code',monospace; font-size: 12px; color: var(--txt2); }
+.td-met { font-weight: 500; }
+.td-dur { font-size: 12.5px; color: var(--txt2); font-variant-numeric: tabular-nums; }
+.td-dt  { font-size: 12.5px; color: var(--txt2); white-space: nowrap; }
+
+.empty {
+  padding: 40px;
+  text-align: center;
+  color: var(--txt2);
+  font-size: 14px;
+}
+
+/* ── PAGINATION ── */
+.pager {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+}
+
+.pager-info { font-size: 12.5px; color: var(--txt2); }
+.pager-btns { display: flex; gap: 3px; }
+
+.pb {
+  width: 33px; height: 33px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--border);
+  background: transparent;
+  font-size: 13px; font-weight: 500;
+  color: var(--txt);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .12s, border-color .12s, color .12s;
+}
+
+.pb:hover        { background: var(--bg); }
+.pb.cur          { background: var(--active); border-color: var(--active); color: #fff; }
+.pb:disabled     { opacity: .35; cursor: default; pointer-events: none; }
+
+/* ── SETTINGS ── */
+.settings-card { padding: 26px; max-width: 620px; }
+
+.set-title   { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.set-sub     { font-size: 12.5px; color: var(--txt2); margin-bottom: 18px; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg.wide { grid-column: 1 / -1; }
+
+.fg label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--txt);
+}
+
+.fg input {
+  width: 100%;
+  padding: 9px 13px;
+}
+
+.ferr {
+  font-size: 11.5px;
+  color: var(--red);
+  display: none;
+  margin-top: 1px;
+}
+
+.fg.bad .ferr { display: block; }
+.fg.bad input { border-color: var(--red); }
+
+.token-wrap { position: relative; }
+.token-wrap input { padding-right: 82px; }
+.regen-btn {
+  position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 10px;
+  font-size: 11px; font-weight: 600; color: var(--txt2);
+  cursor: pointer; transition: background .12s;
+}
+.regen-btn:hover { background: var(--border); }
+
+.divider { height: 1px; background: var(--border); margin: 18px 0; }
+
+.form-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+
+.conn-msg {
+  margin-top: 12px;
+  font-size: 13px;
+  display: none;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 22px; right: 22px;
+  background: var(--txt); color: #fff;
+  padding: 11px 18px;
+  border-radius: var(--r-sm);
+  font-size: 13.5px; font-weight: 500;
+  box-shadow: var(--sh-md);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none; z-index: 999;
+}
+
+.toast.show  { opacity: 1; transform: translateY(0); }
+.toast.ok    { background: var(--green); }
+.toast.fail  { background: var(--red); }
+
+/* new ping row flash */
+@keyframes rowflash {
+  0%   { background: #dcfce7; }
+  100% { background: transparent; }
+}
+.row-new td { animation: rowflash 1.8s ease forwards; }
+
+/* error KPI */
+.kpi-val.red { color: var(--red); }
+
+/* sidebar error badge */
+.sb-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  line-height: 1.6;
+}
+
+.btn:disabled { opacity: .55; cursor: not-allowed; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-icon">⚙️</div>
+    <div>
+      <div class="sb-title">JSON-RPC Gateway</div>
+      <div class="sb-sub">Admin Panel</div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-group">Основное</div>
+
+    <div class="nav-item active" onclick="go('dash',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1"/>
+        <rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/>
+        <rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+      Главная панель
+    </div>
+
+    <div class="nav-item" onclick="go('log',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14,2 14,8 20,8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/>
+        <line x1="16" y1="17" x2="8" y2="17"/>
+      </svg>
+      Журнал транзакций
+      <span class="sb-badge" id="err-badge" style="display:none"></span>
+    </div>
+
+    <div class="sb-group">Система</div>
+
+    <div class="nav-item" onclick="go('set',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+      Настройки
+    </div>
+  </nav>
+
+  <div class="sb-foot">
+    <div class="dot"></div>
+    Шлюз активен
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <header class="topbar">
+    <h1 class="topbar-title" id="pg-title">Главная панель</h1>
+    <div class="topbar-right">
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="user-chip">
+        <span class="user-name">Администратор</span>
+        <div class="avatar">А</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="screen active" id="s-dash">
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Статус подключения</div>
+          <div class="kpi-val green">ONLINE</div>
+          <div class="kpi-trend trend-up">● Активно</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Транзакций за 24ч</div>
+          <div class="kpi-val" id="k-tx">1254</div>
+          <div class="kpi-trend" id="k-tx-t">↑ +2</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Запросов / мин</div>
+          <div class="kpi-val" id="k-rps">248</div>
+          <div class="kpi-trend" id="k-rps-t">↑ +3</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Ошибок обмена</div>
+          <div class="kpi-val" id="k-err">0</div>
+          <div class="kpi-trend trend-flat" id="k-err-t">— стабильно</div>
+        </div>
+      </div>
+
+      <div class="bottom-row">
+
+        <div class="card arch-card">
+          <div class="card-title">Архитектура системы</div>
+          <div class="arch-rows">
+
+            <div class="arch-row">
+              <div class="arch-row-lbl">Чат-<br>бот</div>
+              <div class="arch-row-nodes">
+                <div class="arch-node">
+                  <div class="arch-box arch-sm">
+                    <div class="arch-ico">📱</div>
+                    <div class="arch-name">Telegram</div>
+                    <div class="arch-sub">пользователь</div>
+                  </div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                  <div class="arch-box arch-sm hl">
+                    <div class="arch-ico">🤖</div>
+                    <div class="arch-name">Bot (Vercel)</div>
+                    <div class="arch-sub">Python · webhook</div>
+                  </div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                  <div class="arch-box arch-sm">
+                    <div class="arch-ico">🧠</div>
+                    <div class="arch-name">Groq AI</div>
+                    <div class="arch-sub">Llama 3.1</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="arch-divider"></div>
+
+            <div class="arch-row">
+              <div class="arch-row-lbl">Панель</div>
+              <div class="arch-row-nodes">
+                <div class="arch-node">
+                  <div class="arch-box arch-sm hl">
+                    <div class="arch-ico">💻</div>
+                    <div class="arch-name">Admin Panel</div>
+                    <div class="arch-sub">Vercel · HTML</div>
+                  </div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                  <div class="arch-box arch-sm">
+                    <div class="arch-ico">⚙️</div>
+                    <div class="arch-name">JSON-RPC Gateway</div>
+                    <div class="arch-sub">Python · API</div>
+                  </div>
+                </div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">
+                  <div class="arch-box arch-sm">
+                    <div class="arch-ico">🏢</div>
+                    <div class="arch-name">1С:Предприятие</div>
+                    <div class="arch-sub" id="arch-addr">192.168.1.1:8080</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="side-col">
+
+          <div class="card ping-card">
+            <div class="ping-title">Тест соединения</div>
+            <div class="ping-sub">Отправить Ping и записать результат в журнал</div>
+            <button class="btn btn-blue btn-w" onclick="doPing()">↗ Отправить Ping</button>
+            <div class="ping-res" id="ping-res"></div>
+          </div>
+
+          <div class="card bot-card">
+            <div class="bot-head">
+              <div class="bot-ava">🤖</div>
+              <div>
+                <div class="bot-n">AI-ассистент</div>
+                <div class="bot-h">@gateway1c_bot</div>
+              </div>
+            </div>
+            <div class="bot-online">
+              <div class="dot"></div>
+              Работает · Groq AI (Llama 3.1)
+            </div>
+            <a class="btn btn-outline btn-w" href="https://t.me/gateway1c_bot" target="_blank">
+              ✈ Открыть в Telegram
+            </a>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG -->
+    <div class="screen" id="s-log">
+      <div class="card">
+        <div class="log-header">
+          <div class="log-htitle">
+            Журнал транзакций
+            <span class="count-pill" id="log-cnt">25</span>
+          </div>
+          <div class="log-filters">
+            <div class="search-wrap">
+              <span class="search-ico">🔍</span>
+              <input type="text" id="log-q" placeholder="Поиск..." oninput="filterLog()">
+            </div>
+            <select id="log-st" onchange="filterLog()">
+              <option value="">Все статусы</option>
+              <option value="ok">Успешно</option>
+              <option value="err">Ошибка</option>
+              <option value="q">В очереди</option>
+            </select>
+            <button class="btn-ghost" onclick="clearFilter()">✕ Сбросить</button>
+            <button class="btn-ghost" onclick="exportCsv()">↓ CSV</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID запроса</th>
+                <th>Тип операции</th>
+                <th>Статус</th>
+                <th>Длительность</th>
+                <th>Дата и время</th>
+              </tr>
+            </thead>
+            <tbody id="log-body"></tbody>
+          </table>
+          <div id="log-empty" class="empty" style="display:none;">Нет записей по заданным фильтрам</div>
+        </div>
+
+        <div class="pager">
+          <div class="pager-info" id="pager-info">Показано 1–10 из 25</div>
+          <div class="pager-btns" id="pager-btns"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="screen" id="s-set">
+      <div class="card settings-card">
+
+        <div class="set-title">Интеграция с сервером 1С</div>
+        <div class="set-sub">Параметры подключения к платформе 1С:Предприятие</div>
+
+        <div class="form-grid">
+
+          <div class="fg" id="fg-ip">
+            <label for="f-ip">IP-адрес сервера</label>
+            <input type="text" id="f-ip" value="192.168.1.1" placeholder="192.168.1.100" oninput="clearFg('fg-ip')">
+            <span class="ferr">Введите корректный IPv4-адрес</span>
+          </div>
+
+          <div class="fg" id="fg-port">
+            <label for="f-port">Порт подключения</label>
+            <input type="text" id="f-port" value="8080" placeholder="1–65535" oninput="clearFg('fg-port')">
+            <span class="ferr">Порт: целое число от 1 до 65535</span>
+          </div>
+
+          <div class="fg" id="fg-login">
+            <label for="f-login">Логин</label>
+            <input type="text" id="f-login" value="admin" placeholder="admin" autocomplete="username" oninput="clearFg('fg-login')">
+            <span class="ferr">Только латиница, цифры, _ (3–20 символов)</span>
+          </div>
+
+          <div class="fg" id="fg-pass">
+            <label for="f-pass">Пароль</label>
+            <input type="password" id="f-pass" value="password123" autocomplete="current-password" oninput="clearFg('fg-pass')">
+            <span class="ferr">Минимум 8 символов</span>
+          </div>
+
+          <div class="fg wide">
+            <label for="f-token">API-токен</label>
+            <div class="token-wrap">
+              <input type="text" id="f-token" value="gw-tok-7f3a9b2c1d4e">
+              <button class="regen-btn" onclick="regenToken()">Обновить</button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-actions">
+          <button class="btn btn-blue" onclick="saveSet()">💾 Сохранить</button>
+          <button class="btn btn-outline" onclick="testConn()">🔌 Тест соединения</button>
+          <button class="btn btn-outline" onclick="resetSet()">↺ Сбросить</button>
+        </div>
+
+        <div class="conn-msg" id="conn-msg"></div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+
+const DEF = { ip: '192.168.1.1', port: '8080', login: 'admin', pass: 'password123', token: 'gw-tok-7f3a9b2c1d4e' };
+
+const METHODS = [
+  'Синхронизация справочников',
+  'Выгрузка цен номенклатуры',
+  'Загрузка заказов с сайта',
+  'Обмен остатками (склад 1)',
+  'Синхронизация заказов',
+  'Обновление контрагентов',
+  'Импорт документов',
+  'Экспорт номенклатуры',
+  'Проверка остатков',
+  'Загрузка платежей',
+  'Синхронизация цен',
+  'Обмен складами',
+  'Загрузка накладных',
+];
+
+const ST = {
+  ok:  { key: 'ok',  label: 'Успешно',   cls: 'b-green' },
+  err: { key: 'err', label: 'Ошибка',     cls: 'b-red'  },
+  q:   { key: 'q',   label: 'В очереди',  cls: 'b-gray' },
+};
+
+function randSt() {
+  const r = Math.random();
+  return r < .65 ? ST.ok : r < .85 ? ST.err : ST.q;
+}
+
+function randDur() { return (Math.random() * 480 + 20 | 0) + ' мс'; }
+
+function fmt(d) {
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const yy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2,'0');
+  const mi = String(d.getMinutes()).padStart(2,'0');
+  return `${dd}.${mm}.${yy} ${hh}:${mi}`;
+}
+
+let reqN = 1000;
+function mkEntry(m, s, d) {
+  const id  = 'req-' + (++reqN);
+  const st  = s || randSt();
+  const met = m || METHODS[Math.floor(Math.random() * METHODS.length)];
+  const dt  = d || (() => {
+    const x = new Date();
+    x.setMinutes(x.getMinutes() - Math.floor(Math.random() * 2880));
+    return x;
+  })();
+  return { id, met, st, dur: randDur(), dt };
+}
+
+const ROWS = [];
+const PRESETS = [
+  ['Синхронизация справочников', ST.ok,  new Date('2026-03-28T10:15:00')],
+  ['Выгрузка цен номенклатуры',  ST.err, new Date('2026-03-28T10:42:00')],
+  ['Загрузка заказов с сайта',   ST.q,   new Date('2026-03-28T11:05:00')],
+  ['Обмен остатками (склад 1)',   ST.ok,  new Date('2026-03-28T11:20:00')],
+  ['Синхронизация заказов',       ST.ok,  new Date('2026-03-28T11:45:00')],
+];
+for (const [m,s,d] of PRESETS) ROWS.push(mkEntry(m,s,d));
+for (let i = 0; i < 20; i++) ROWS.push(mkEntry());
+ROWS.sort((a,b) => b.dt - a.dt);
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+
+let page = 1;
+const PER = 10;
+let visible = [...ROWS];
+let kErr = 0;
+let lastPingId = null;
+
+// ── NAV ───────────────────────────────────────────────────────────────────
+
+const TITLES = { dash: 'Главная панель', log: 'Журнал транзакций', set: 'Настройки системы' };
+
+function go(id, el) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('s-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('pg-title').textContent = TITLES[id] || '';
+  if (id === 'log') { page = 1; filterLog(); }
+}
+
+// ── CLOCK ─────────────────────────────────────────────────────────────────
+
+function tick() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    String(n.getHours()).padStart(2,'0') + ':' +
+    String(n.getMinutes()).padStart(2,'0') + ':' +
+    String(n.getSeconds()).padStart(2,'0');
+}
+setInterval(tick, 1000);
+tick();
+
+// ── KPI ───────────────────────────────────────────────────────────────────
+
+let kTx = 1254, kRps = 248;
+
+function updateKpi() {
+  const dTx  = (Math.random() * 6 | 0) - 1;
+  const dRps = (Math.random() * 8 | 0) - 3;
+  kTx  = Math.max(1200, kTx  + dTx);
+  kRps = Math.max(200,  kRps + dRps);
+
+  const tx  = document.getElementById('k-tx');
+  const rps = document.getElementById('k-rps');
+  tx.style.opacity  = '.4';
+  rps.style.opacity = '.4';
+
+  setTimeout(() => {
+    tx.textContent  = kTx;
+    rps.textContent = kRps;
+    tx.style.opacity  = '1';
+    rps.style.opacity = '1';
+  }, 150);
+
+  const txT  = document.getElementById('k-tx-t');
+  const rpsT = document.getElementById('k-rps-t');
+  txT.textContent  = dTx  >= 0 ? '↑ +' + dTx  : '↓ ' + dTx;
+  rpsT.textContent = dRps >= 0 ? '↑ +' + dRps : '↓ ' + dRps;
+  txT.className  = 'kpi-trend ' + (dTx  >= 0 ? 'trend-up' : 'trend-down');
+  rpsT.className = 'kpi-trend ' + (dRps >= 0 ? 'trend-up' : 'trend-down');
+}
+setInterval(updateKpi, 3000);
+
+// ── PING ──────────────────────────────────────────────────────────────────
+
+let pingN = 0;
+function doPing() {
+  const btn = document.querySelector('.ping-card .btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Отправка...';
+
+  setTimeout(() => {
+    pingN++;
+    const id  = 'ping-' + String(pingN).padStart(4,'0');
+    const dur = (Math.random() * 80 + 10 | 0) + ' мс';
+    lastPingId = id;
+    ROWS.unshift({ id, met: 'Ping-тест', st: ST.ok, dur, dt: new Date() });
+
+    const res = document.getElementById('ping-res');
+    res.style.color = 'var(--green)';
+    res.textContent = '✓ ' + id + ' — 200 OK · ' + dur;
+
+    btn.disabled = false;
+    btn.textContent = '↗ Отправить Ping';
+
+    filterLog();
+    updateErrKpi();
+    updateErrBadge();
+    toast('Ping отправлен: ' + dur, 'ok');
+  }, 600);
+}
+
+// ── LOG ───────────────────────────────────────────────────────────────────
+
+function filterLog() {
+  const q  = (document.getElementById('log-q').value || '').toLowerCase();
+  const st = document.getElementById('log-st').value;
+  visible  = ROWS.filter(r => {
+    const tm = !q  || r.met.toLowerCase().includes(q) || r.id.toLowerCase().includes(q);
+    const ts = !st || r.st.key === st;
+    return tm && ts;
+  });
+  page = 1;
+  renderLog();
+}
+
+function clearFilter() {
+  document.getElementById('log-q').value  = '';
+  document.getElementById('log-st').value = '';
+  filterLog();
+}
+
+function renderLog() {
+  const tbody = document.getElementById('log-body');
+  const empty = document.getElementById('log-empty');
+  const total = visible.length;
+  const from  = (page - 1) * PER;
+  const slice = visible.slice(from, from + PER);
+
+  document.getElementById('log-cnt').textContent = total;
+
+  if (!slice.length) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = slice.map(r => `
+      <tr class="${r.id === lastPingId ? 'row-new' : ''}">
+        <td class="td-id">${r.id}</td>
+        <td class="td-met">${r.met}</td>
+        <td><span class="badge ${r.st.cls}">${r.st.label}</span></td>
+        <td class="td-dur">${r.dur}</td>
+        <td class="td-dt">${fmt(r.dt)}</td>
+      </tr>`).join('');
+    if (lastPingId) setTimeout(() => { lastPingId = null; }, 2000);
+  }
+
+  const pages = Math.max(1, Math.ceil(total / PER));
+  const end   = Math.min(from + PER, total);
+  document.getElementById('pager-info').textContent =
+    total ? `Показано ${from+1}–${end} из ${total}` : 'Нет записей';
+
+  let h = `<button class="pb" onclick="gp(${page-1})" ${page===1?'disabled':''}>‹</button>`;
+  for (let p = 1; p <= pages; p++)
+    h += `<button class="pb ${p===page?'cur':''}" onclick="gp(${p})">${p}</button>`;
+  h += `<button class="pb" onclick="gp(${page+1})" ${page===pages?'disabled':''}>›</button>`;
+  document.getElementById('pager-btns').innerHTML = h;
+}
+
+function gp(p) {
+  const pages = Math.max(1, Math.ceil(visible.length / PER));
+  if (p < 1 || p > pages) return;
+  page = p;
+  renderLog();
+}
+
+filterLog();
+
+// ── VALIDATION ────────────────────────────────────────────────────────────
+
+function validIp(v) {
+  return /^(\d{1,3}\.){3}\d{1,3}$/.test(v) &&
+    v.split('.').every(n => +n >= 0 && +n <= 255);
+}
+
+function validPort(v) { const n = +v; return Number.isInteger(n) && n >= 1 && n <= 65535; }
+function validLogin(v) { return /^[a-zA-Z0-9_]{3,20}$/.test(v); }
+function validPass(v)  { return v.length >= 8; }
+
+function setFg(id, ok) {
+  document.getElementById(id).classList.toggle('bad', !ok);
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────
+
+function saveSet() {
+  const ip    = document.getElementById('f-ip').value.trim();
+  const port  = document.getElementById('f-port').value.trim();
+  const login = document.getElementById('f-login').value.trim();
+  const pass  = document.getElementById('f-pass').value;
+
+  const okIp    = validIp(ip);
+  const okPort  = validPort(port);
+  const okLogin = validLogin(login);
+  const okPass  = validPass(pass);
+
+  setFg('fg-ip',    okIp);
+  setFg('fg-port',  okPort);
+  setFg('fg-login', okLogin);
+  setFg('fg-pass',  okPass);
+
+  if (!okIp || !okPort || !okLogin || !okPass) {
+    toast('Проверьте заполнение полей', 'fail');
+    return;
+  }
+
+  document.getElementById('arch-addr').textContent = ip + ':' + port;
+  localStorage.setItem('gw_settings', JSON.stringify({
+    ip, port,
+    login: document.getElementById('f-login').value.trim(),
+    token: document.getElementById('f-token').value.trim(),
+  }));
+  toast('Настройки сохранены', 'ok');
+}
+
+function testConn() {
+  const msg = document.getElementById('conn-msg');
+  msg.style.display = '';
+  msg.style.color   = 'var(--txt2)';
+  msg.textContent   = '⏳ Проверка соединения...';
+  setTimeout(() => {
+    msg.style.color = 'var(--green)';
+    msg.textContent = '✓ Соединение установлено · 142 мс';
+    toast('Соединение успешно', 'ok');
+  }, 900);
+}
+
+function resetSet() {
+  document.getElementById('f-ip').value    = DEF.ip;
+  document.getElementById('f-port').value  = DEF.port;
+  document.getElementById('f-login').value = DEF.login;
+  document.getElementById('f-pass').value  = DEF.pass;
+  document.getElementById('f-token').value = DEF.token;
+  ['fg-ip','fg-port','fg-login','fg-pass'].forEach(id =>
+    document.getElementById(id).classList.remove('bad'));
+  document.getElementById('arch-addr').textContent = DEF.ip + ':' + DEF.port;
+  document.getElementById('conn-msg').style.display = 'none';
+  localStorage.removeItem('gw_settings');
+  toast('Настройки сброшены');
+}
+
+function regenToken() {
+  const ch = 'abcdef0123456789';
+  let t = 'gw-tok-';
+  for (let i = 0; i < 12; i++) t += ch[Math.random() * ch.length | 0];
+  document.getElementById('f-token').value = t;
+}
+
+// ── CLEAR VALIDATION ─────────────────────────────────────────────────────
+
+function clearFg(id) {
+  document.getElementById(id).classList.remove('bad');
+}
+
+// ── LOCALSTORAGE ──────────────────────────────────────────────────────────
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('gw_settings') || 'null');
+    if (!s) return;
+    if (s.ip)    { document.getElementById('f-ip').value    = s.ip;    }
+    if (s.port)  { document.getElementById('f-port').value  = s.port;  }
+    if (s.login) { document.getElementById('f-login').value = s.login; }
+    if (s.token) { document.getElementById('f-token').value = s.token; }
+    if (s.ip && s.port)
+      document.getElementById('arch-addr').textContent = s.ip + ':' + s.port;
+  } catch (_) {}
+}
+document.addEventListener('DOMContentLoaded', loadSettings);
+
+// ── CSV EXPORT ────────────────────────────────────────────────────────────
+
+function exportCsv() {
+  const header = ['ID запроса','Тип операции','Статус','Длительность','Дата и время'];
+  const rows   = visible.map(r => [r.id, r.met, r.st.label, r.dur, fmt(r.dt)]);
+  const csv    = [header, ...rows].map(r => r.map(c => '"' + c + '"').join(',')).join('\n');
+  const a      = document.createElement('a');
+  a.href       = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + csv);
+  a.download   = 'gateway-log.csv';
+  a.click();
+}
+
+// ── ERROR KPI ─────────────────────────────────────────────────────────────
+
+function updateErrKpi() {
+  const errCount = ROWS.filter(r => r.st.key === 'err').length;
+  const el  = document.getElementById('k-err');
+  const tEl = document.getElementById('k-err-t');
+  el.textContent = errCount;
+  if (errCount > 0) {
+    el.className    = 'kpi-val red';
+    tEl.textContent = '↑ ' + errCount + ' ошибок';
+    tEl.className   = 'kpi-trend trend-down';
+  } else {
+    el.className    = 'kpi-val';
+    tEl.textContent = '— стабильно';
+    tEl.className   = 'kpi-trend trend-flat';
+  }
+}
+
+// ── ERROR BADGE ───────────────────────────────────────────────────────────
+
+function updateErrBadge() {
+  const n  = ROWS.filter(r => r.st.key === 'err').length;
+  const el = document.getElementById('err-badge');
+  if (n > 0) { el.style.display = ''; el.textContent = n; }
+  else        { el.style.display = 'none'; }
+}
+
+// initialise both
+updateErrKpi();
+updateErrBadge();
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+
+let toastT;
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
