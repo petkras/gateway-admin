@@ -630,7 +630,10 @@ tbody tr:hover { background: #fafbfc; }
   .sidebar.open { transform: translateX(0); }
   .sb-backdrop.open { display: block; }
 
-  .topbar { padding: 0 14px; }
+  body    { height: auto; overflow: visible; display: block; }
+  .main   { height: auto; overflow: visible; min-height: 100vh; }
+  .content { height: auto; overflow: visible; }
+  .topbar { position: sticky; top: 0; z-index: 50; padding: 0 14px; }
   .topbar-title { font-size: 15px; }
   .user-name { display: none; }
   .clock { font-size: 12px; }
