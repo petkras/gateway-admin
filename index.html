@@ -583,12 +583,86 @@ tbody tr:hover { background: #fafbfc; }
 }
 
 .btn:disabled { opacity: .55; cursor: not-allowed; pointer-events: none; }
+
+/* ── MOBILE MENU BUTTON ── */
+.menu-btn {
+  display: none;
+  width: 38px; height: 38px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  flex-shrink: 0;
+  margin-right: 12px;
+  color: var(--txt);
+  transition: background .15s;
+}
+.menu-btn:hover { background: var(--bg); }
+.menu-btn svg { width: 20px; height: 20px; }
+
+/* ── BACKDROP ── */
+.sb-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, .5);
+  z-index: 99;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.sb-backdrop.open { opacity: 1; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .menu-btn { display: inline-flex; }
+
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transform: translateX(-100%);
+    transition: transform .25s ease;
+    box-shadow: 4px 0 24px rgba(0,0,0,.2);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sb-backdrop.open { display: block; }
+
+  .topbar { padding: 0 14px; }
+  .topbar-title { font-size: 15px; }
+  .user-name { display: none; }
+  .clock { font-size: 12px; }
+  .content { padding: 14px; }
+
+  .kpi-grid    { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .bottom-row  { grid-template-columns: 1fr; }
+  .form-grid   { grid-template-columns: 1fr; }
+  .arch-card   { padding: 14px; }
+  .kpi         { padding: 14px; }
+  .kpi-val     { font-size: 22px; }
+  .kpi-label   { font-size: 11px; }
+
+  .arch-row       { flex-direction: column; align-items: stretch; gap: 10px; }
+  .arch-row-lbl   { width: auto; text-align: left; padding: 0; border: none; font-weight: 700; }
+  .arch-row-nodes { flex-direction: column; gap: 10px; }
+  .arch-arrow     { transform: rotate(90deg); margin: 0 auto; }
+  .arch-node      { width: 100%; }
+}
+@media (max-width: 480px) {
+  .kpi-grid    { grid-template-columns: 1fr; }
+  .clock       { display: none; }
+}
 </style>
 </head>
 <body>
 
+<!-- BACKDROP (mobile) -->
+<div class="sb-backdrop" id="sb-backdrop"></div>
+
 <!-- SIDEBAR -->
-<aside class="sidebar">
+<aside class="sidebar" id="sidebar">
   <div class="sb-logo">
     <div class="sb-icon">⚙️</div>
     <div>
@@ -642,6 +716,9 @@ tbody tr:hover { background: #fafbfc; }
 <div class="main">
 
   <header class="topbar">
+    <button class="menu-btn" id="menu-btn" aria-label="Открыть меню">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
     <h1 class="topbar-title" id="pg-title">Главная панель</h1>
     <div class="topbar-right">
       <div class="clock" id="clock">00:00:00</div>
@@ -974,7 +1051,15 @@ function go(id, el) {
   if (el) el.classList.add('active');
   document.getElementById('pg-title').textContent = TITLES[id] || '';
   if (id === 'log') { page = 1; filterLog(); }
+  closeSidebar();
 }
+
+// ── MOBILE SIDEBAR ────────────────────────────────────────────────────────
+
+function openSidebar()  { document.getElementById('sidebar').classList.add('open'); document.getElementById('sb-backdrop').classList.add('open'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sb-backdrop').classList.remove('open'); }
+document.getElementById('menu-btn').addEventListener('click', openSidebar);
+document.getElementById('sb-backdrop').addEventListener('click', closeSidebar);
 
 // ── CLOCK ─────────────────────────────────────────────────────────────────
 
