@@ -424,6 +424,7 @@ table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
+  table-layout: fixed;
 }
 
 thead tr { border-bottom: 2px solid var(--border); }
@@ -443,6 +444,9 @@ td {
   padding: 13px 16px;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 tbody tr:last-child td { border-bottom: none; }
@@ -885,6 +889,13 @@ tbody tr:hover { background: #fafbfc; }
 
         <div class="table-wrap" style="margin-top:14px;">
           <table>
+            <colgroup>
+              <col style="width:14%">
+              <col style="width:38%">
+              <col style="width:14%">
+              <col style="width:14%">
+              <col style="width:20%">
+            </colgroup>
             <thead>
               <tr>
                 <th>ID запроса</th>
